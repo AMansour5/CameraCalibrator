@@ -25,6 +25,7 @@ class StereoCalibrator:
         self.checkerboard_cfg = self.configurator.fetchData(Configurator.CHECKERBOARD)
         self.CHECKERBOARD = (self.checkerboard_cfg["columns"], self.checkerboard_cfg["rows"])
         self.SQUARE_SIZE_MM = self.checkerboard_cfg.get("square_size_mm", 30)
+        self.translation_unit = self.checkerboard_cfg.get("translation_unit", "mm")
         self.CORNER_FLAGS = (
             cv2.CALIB_CB_ADAPTIVE_THRESH
             + cv2.CALIB_CB_NORMALIZE_IMAGE
@@ -243,7 +244,7 @@ class StereoCalibrator:
             # Save calibration results to file
             saved_path = CalibrationHelper.saveTimestamped(
                 self.TIMESTAMPED_DIR, "stereo_calib",
-                K1=K1, D1=D1, K2=K2, D2=D2, R=R, T=T, E=E, F=F, img_size=img_size_left, rms_left=rms_left, rms_right=rms_right, rms_stereo=rms_stereo, checkerboard=self.CHECKERBOARD, square_size_mm=self.SQUARE_SIZE_MM
+                K1=K1, D1=D1, K2=K2, D2=D2, R=R, T=T, E=E, F=F, img_size=img_size_left, rms_left=rms_left, rms_right=rms_right, rms_stereo=rms_stereo, checkerboard=self.CHECKERBOARD, square_size_mm=self.SQUARE_SIZE_MM, translation_unit=self.translation_unit
             )
             print(f"Calibration results saved to {saved_path}. Press 'a' to accept as the final calibration.")
             self._dirty = False
@@ -273,9 +274,11 @@ class StereoCalibrator:
 
     def __printCalibrationResults(self, K1, D1, K2, D2, R, T, E, F, rms_left, rms_right, rms_stereo):
         baseline_mm = np.linalg.norm(T)
+        convertion_value = 1.0 if not self.translation_unit else {"mm": 1.0, "cm": 10.0, "m": 1000.0}.get(self.translation_unit, 1.0)
+        baseline_in_unit = baseline_mm / convertion_value
         print("=== Stereo calibration result ===")
         print(f"Stereo RMS reprojection error: {rms_stereo:.4f} px")
-        print(f"Baseline (distance between cameras): {baseline_mm:.2f} mm")
+        print(f"Baseline (distance between cameras): {baseline_in_unit:.2f} {self.translation_unit if self.translation_unit else 'mm'}")
         print(f"Rotation between cameras (R):\n{R}")
         print(f"Translation between cameras (T, mm):\n{T.ravel()}")
         print(f"Left camera RMS reprojection error: {rms_left:.4f} px")

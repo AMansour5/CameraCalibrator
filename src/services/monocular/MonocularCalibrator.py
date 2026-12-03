@@ -21,6 +21,7 @@ class MonocularCalibrator:
         self.checkerboard_cfg = self.configurator.fetchData(Configurator.CHECKERBOARD)
         self.CHECKERBOARD = (self.checkerboard_cfg["columns"], self.checkerboard_cfg["rows"])
         self.SQUARE_SIZE_MM = self.checkerboard_cfg.get("square_size_mm", 30)
+        self.translation_unit = self.checkerboard_cfg.get("translation_unit", "mm")
         self.CORNER_FLAGS = (
             cv2.CALIB_CB_ADAPTIVE_THRESH
             + cv2.CALIB_CB_NORMALIZE_IMAGE
@@ -196,7 +197,7 @@ class MonocularCalibrator:
             # Save the calibration matrices
             saved_path = CalibrationHelper.saveTimestamped(
                 self.TIMESTAMPED_DIR, "monocular_calib",
-                K=K, D=D, rvecs=rvecs, tvecs=tvecs, img_size=img_size, rms=rms, checkerboard=self.CHECKERBOARD, square_size_mm=self.SQUARE_SIZE_MM
+                K=K, D=D, rvecs=rvecs, tvecs=tvecs, img_size=img_size, rms=rms, checkerboard=self.CHECKERBOARD, square_size_mm=self.SQUARE_SIZE_MM, translation_unit=self.translation_unit,
             )
             print(f"Calibration matrices saved to {saved_path}. Press 'a' to accept as the final calibration.")
             self._dirty = False
@@ -209,11 +210,12 @@ class MonocularCalibrator:
         print(f"RMS reprojection error: {rms:.4f} px")
         print(f"Camera matrix K:\n{K}")
         print(f"Distortion coeffs D: {D.ravel()}")
+        print(f"Translation unit: {self.translation_unit}")
 
         if rms > self.max_rms:
             print(
                 f"\nNOTE: RMS > {self.max_rms:.1f} px is high. Common causes: not enough "
                 "coverage of frame edges, checkerboard not rigid/flat, motion blur "
-                "during capture, or SQUARE_SIZE_MM not matching your real board. "
+                "during capture, or square_size_mm not matching your real board. "
                 "Consider recapturing before moving on to rectification."
             )
